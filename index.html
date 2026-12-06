@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0a0c0e">
+  <title>[ELEKI] ELEKTEL-RT // REAL TIME ANALYZER</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-tag">[ELEKI]</span>
+        <span class="brand-model">ELEKTEL-RT</span>
+        <span class="brand-sub">RTA BENCH</span>
+      </div>
+      <div class="header-actions">
+        <span id="status-led" class="led"></span>
+        <span id="status-text" class="status-text">STANDBY</span>
+        <button id="btn-tools" class="btn-icon" aria-label="Tools">TOOLS</button>
+      </div>
+    </header>
+
+    <!-- Primary Readout Strip -->
+    <section class="readout-strip">
+      <div class="readout-box pitch-box">
+        <div class="readout-label">PITCH / NOTE</div>
+        <div class="pitch-main">
+          <span id="val-note">--</span>
+          <span id="val-cents" class="cents">0¢</span>
+        </div>
+        <div class="pitch-sub">
+          <span id="val-hz">0.0 Hz</span>
+          <span id="badge-hum" class="badge-hum hidden">MAINS HUM</span>
+        </div>
+      </div>
+
+      <div class="readout-box spl-box">
+        <div class="readout-label">LEVEL / RELATIVE</div>
+        <div class="spl-main">
+          <span id="val-db">-∞</span><span class="unit">dB</span>
+        </div>
+        <div class="spl-sub">
+          <span id="val-delta" class="delta">REF: OFF</span>
+        </div>
+      </div>
+
+      <div class="readout-box band-box">
+        <div class="band-row" data-band="low" id="toggle-low">
+          <span class="band-name low">LOW</span>
+          <div class="meter-track">
+            <div id="meter-low" class="meter-fill low"></div>
+            <div id="peak-low" class="meter-peak low"></div>
+          </div>
+          <span id="pct-low" class="band-pct">0%</span>
+        </div>
+        <div class="band-row" data-band="mid" id="toggle-mid">
+          <span class="band-name mid">MID</span>
+          <div class="meter-track">
+            <div id="meter-mid" class="meter-fill mid"></div>
+            <div id="peak-mid" class="meter-peak mid"></div>
+          </div>
+          <span id="pct-mid" class="band-pct">0%</span>
+        </div>
+        <div class="band-row" data-band="high" id="toggle-high">
+          <span class="band-name high">HIGH</span>
+          <div class="meter-track">
+            <div id="meter-high" class="meter-fill high"></div>
+            <div id="peak-high" class="meter-peak high"></div>
+          </div>
+          <span id="pct-high" class="band-pct">0%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Visual Display -->
+    <main class="scope-stage" id="scope-stage">
+      <canvas id="main-canvas"></canvas>
+      <div id="hold-overlay" class="hold-overlay hidden">HOLD</div>
+      <div class="mode-pills">
+        <button class="mode-btn active" data-mode="scope">SCOPE</button>
+        <button class="mode-btn" data-mode="strobe">STROBE</button>
+        <button class="mode-btn" data-mode="wheel">WHEEL</button>
+      </div>
+      <div id="state-indicator" class="state-indicator">IDLE</div>
+    </main>
+
+    <!-- Live Transcript Bar (Hidden when TXT OFF) -->
+    <div id="transcript-bar" class="transcript-bar hidden">
+      <span class="tx-tag">VOICE</span>
+      <span id="tx-live" class="tx-text">Listening...</span>
+    </div>
+
+    <!-- Event Log Panel -->
+    <section class="log-panel">
+      <div class="log-header">
+        <span class="log-title">EVENT LOG <span id="log-count">(0)</span></span>
+        <div class="log-actions">
+          <button id="btn-clear-log" class="btn-mini">CLR</button>
+        </div>
+      </div>
+      <div id="log-list" class="log-list">
+        <div class="log-empty">TAP MIC TO START MONITORING — TAP ANY ROW FOR WAVEFORM SNAPSHOT</div>
+      </div>
+    </section>
+
+    <!-- Bottom Control Deck -->
+    <footer class="control-deck">
+      <button id="btn-mic" class="ctrl-btn primary">MIC IN</button>
+      <button id="btn-hold" class="ctrl-btn">HOLD</button>
+      <button id="btn-ref" class="ctrl-btn">SET REF</button>
+      <button id="btn-txt" class="ctrl-btn">TXT: OFF</button>
+    </footer>
+  </div>
+
+  <!-- Tools Drawer -->
+  <div id="tools-drawer" class="drawer hidden">
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    <div class="drawer-content">
+      <div class="drawer-header">
+        <span>BENCH TOOLS</span>
+        <button id="btn-close-tools" class="btn-mini">CLOSE</button>
+      </div>
+
+      <div class="tool-group">
+        <div class="tool-label">SIG OUT (SIGNAL GENERATOR)</div>
+        <div class="sig-grid">
+          <button class="sig-btn" data-sig="tone1k">1kHz TONE</button>
+          <button class="sig-btn" data-sig="pink">PINK NOISE</button>
+          <button class="sig-btn" data-sig="sweep">LOW SWEEP</button>
+          <button class="sig-btn" data-sig="click">IMPULSE</button>
+        </div>
+        <div class="slider-row">
+          <span>OUT VOL</span>
+          <input type="range" id="sig-vol" min="0" max="0.5" step="0.01" value="0.15">
+          <span id="sig-vol-val">15%</span>
+        </div>
+      </div>
+
+      <div class="tool-group">
+        <div class="tool-label">MIC CALIBRATION OFFSET</div>
+        <div class="slider-row">
+          <span>CAL</span>
+          <input type="range" id="mic-cal" min="-20" max="20" step="0.5" value="0">
+          <span id="mic-cal-val">0.0 dB</span>
+        </div>
+      </div>
+
+      <div class="tool-group">
+        <div class="tool-label">DIAGNOSTICS & EXPORT</div>
+        <div class="tool-row">
+          <button id="btn-sim" class="ctrl-btn">SIM: OFF</button>
+          <button id="btn-copy-csv" class="ctrl-btn">COPY CSV</button>
+          <button id="btn-dl-csv" class="ctrl-btn">DL CSV</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Snapshot Modal -->
+  <div id="snap-modal" class="modal hidden">
+    <div class="modal-backdrop" id="snap-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <span id="snap-title">EVENT SNAPSHOT</span>
+        <button id="btn-close-snap" class="btn-mini">CLOSE</button>
+      </div>
+      <canvas id="snap-canvas" width="600" height="200"></canvas>
+      <div id="snap-meta" class="snap-meta"></div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
