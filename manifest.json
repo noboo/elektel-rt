@@ -1,0 +1,10 @@
+{
+  "name": "[ELEKI] ELEKTEL-RT",
+  "short_name": "ELEKTEL-RT",
+  "description": "Real-Time Acoustic Analyzer & 3-Band Field Oscilloscope",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#080a0c",
+  "theme_color": "#0a0c0e",
+  "orientation": "any"
+}
